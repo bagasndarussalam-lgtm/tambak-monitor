@@ -1,4 +1,6 @@
+import 'aerator.dart';
 import 'alat_ukur.dart';
+import 'pompa.dart';
 import 'sensor_oksigen.dart';
 import 'sensor_ph.dart';
 import 'sensor_suhu.dart';
@@ -30,4 +32,13 @@ Future<void> main() async {
     }
   }
   print('OKS-2 bermasalah? ${oksigenMati.bermasalah}');
+
+  final aerator = Aerator('AER-1');
+  final pompa = Pompa('POM-1');
+  aerator.nyalakanOtomatis('Oksigen 3.2 di bawah ambang 4.0');
+  pompa.nyalakan();
+  pompa.matikan();
+  print('Aerator aktif? ${aerator.aktif}');
+  aerator.riwayat.forEach(print);
+  pompa.riwayat.forEach(print);
 }

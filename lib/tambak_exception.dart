@@ -39,3 +39,21 @@ class AturanBisnisException extends TambakException {
   /// Membuat exception untuk petak [idPetak].
   const AturanBisnisException(this.idPetak, super.pesan);
 }
+
+/// Data dengan ID tertentu tidak ditemukan.
+class DataTidakDitemukanException extends TambakException {
+  /// ID yang dicari.
+  final String id;
+
+  /// Membuat exception untuk ID [id].
+  const DataTidakDitemukanException(this.id, super.pesan);
+}
+
+/// ID yang sama sudah terdaftar.
+class IdGandaException extends TambakException {
+  /// ID yang bentrok.
+  final String id;
+
+  /// Membuat exception untuk ID [id].
+  const IdGandaException(this.id, super.pesan);
+}

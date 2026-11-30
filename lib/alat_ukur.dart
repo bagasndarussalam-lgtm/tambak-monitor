@@ -1,4 +1,5 @@
 import 'bacaan.dart';
+import 'beridentitas.dart';
 import 'jenis_ukur.dart';
 import 'tambak_exception.dart';
 
@@ -6,11 +7,12 @@ import 'tambak_exception.dart';
 ///
 /// Subclass cukup menyebutkan [jenis] dan cara membaca nilai mentah lewat
 /// [bacaMentah]; validasi dan penghitungan kegagalan dilakukan di sini.
-abstract class AlatUkur {
+abstract class AlatUkur implements Beridentitas {
   /// Jumlah kegagalan beruntun yang membuat alat ditandai bermasalah.
   static const int batasGagal = 3;
 
   /// Kode unik alat.
+  @override
   final String id;
 
   /// Lama alat butuh waktu untuk merespons (disimulasikan).

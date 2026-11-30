@@ -1,8 +1,10 @@
+import 'beridentitas.dart';
 import 'pencatat_riwayat.dart';
 
 /// Dasar semua peralatan penanganan air di petak tambak.
-abstract class Peralatan with PencatatRiwayat {
+abstract class Peralatan with PencatatRiwayat implements Beridentitas {
   /// Kode unik peralatan.
+  @override
   final String id;
 
   /// Nama peralatan.

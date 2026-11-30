@@ -2,52 +2,55 @@ import 'aerator.dart';
 import 'bacaan.dart';
 import 'jenis_ukur.dart';
 import 'komoditas.dart';
+import 'laporan_tambak.dart';
 import 'petak_tambak.dart';
-import 'pompa.dart';
+import 'registri.dart';
 import 'sensor_oksigen.dart';
 import 'sensor_ph.dart';
 import 'sensor_suhu.dart';
 import 'tambak_exception.dart';
 
 Future<void> main() async {
-  final petak = PetakTambak('P-1', const Komoditas.udang(), luasM2: 200);
-  petak.tambahAlat(SensorSuhu('SUH-1'));
-  petak.tambahAlat(SensorPh('PH-1'));
-  petak.tambahAlat(SensorOksigen('OKS-1'));
-  final aerator = Aerator('AER-1');
-  petak.tambahPeralatan(aerator);
-  petak.tambahPeralatan(Pompa('POM-1'));
+  final registri = Registri<PetakTambak>();
+  final p1 = PetakTambak('P-1', const Komoditas.udang());
+  final p2 = PetakTambak('P-2', const Komoditas.bandeng());
+  final p3 = PetakTambak('P-3', const Komoditas.udang());
+
+  p1.tambahAlat(SensorSuhu('SUH-1'));
+  p1.tambahAlat(SensorPh('PH-1'));
+  p1.tambahAlat(SensorOksigen('OKS-1'));
+  p2.tambahAlat(SensorOksigen('OKS-2', nilaiSimulasi: 3.5));
+  p3.tambahAlat(SensorOksigen('OKS-3', nilaiSimulasi: 2.0));
+
+  for (final petak in [p1, p2, p3]) {
+    petak.tambahPeralatan(Aerator('AER-${petak.id}'));
+    registri.tambah(petak);
+    for (final alat in petak.alat) {
+      petak.terimaBacaan(await alat.baca());
+    }
+  }
+  p1.terimaBacaan(Bacaan('OKS-1', JenisUkur.oksigen, 6.5));
+
+  print('Jumlah petak: ${registri.semua.length}');
+  registri.semua.forEach(print);
+
+  final laporan = LaporanTambak();
+  print('--- Perlu perhatian ---');
+  laporan.perluPerhatian(registri.semua).forEach(print);
+  print(laporan.ringkasan(registri.semua));
+
+  print('--- Statistik P-1 ---');
+  laporan.statistik(p1).forEach((jenis, s) => print('${jenis.name}: $s'));
+  print('Komoditas: ${registri.petakan((p) => p.komoditas.nama).toSet()}');
 
   try {
-    petak.tambahAlat(SensorOksigen('OKS-9'));
-  } on AturanBisnisException catch (e) {
+    registri.ambil('P-9');
+  } on DataTidakDitemukanException catch (e) {
     print(e);
   }
-
-  for (final alat in petak.alat) {
-    petak.terimaBacaan(await alat.baca());
-  }
-  print(petak);
-  petak.tebarBenih(5000);
-  print('Kepadatan: ${petak.kepadatan}');
-
-  petak.terimaBacaan(Bacaan('OKS-1', JenisUkur.oksigen, 3.2));
-  print(petak);
-  print('Aerator aktif? ${aerator.aktif}');
-
   try {
-    petak.tebarBenih(1000);
-  } on AturanBisnisException catch (e) {
+    registri.tambah(p1);
+  } on IdGandaException catch (e) {
     print(e);
-  }
-  try {
-    petak.matikanPeralatan(aerator);
-  } on AturanBisnisException catch (e) {
-    print(e);
-  }
-  try {
-    petak.luasM2 = -5;
-  } on ArgumentError catch (e) {
-    print('Error pemrograman: ${e.message}');
   }
 }

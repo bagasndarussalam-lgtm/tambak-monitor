@@ -1,6 +1,7 @@
 import 'aerator.dart';
 import 'alat_ukur.dart';
 import 'bacaan.dart';
+import 'beridentitas.dart';
 import 'jenis_ukur.dart';
 import 'komoditas.dart';
 import 'kondisi_petak.dart';
@@ -11,8 +12,11 @@ import 'tambak_exception.dart';
 /// Satu petak tambak beserta alat ukur, peralatan, dan riwayat bacaannya.
 ///
 /// Urutan alami petak: kondisi terburuk lebih dulu.
-class PetakTambak with PencatatRiwayat implements Comparable<PetakTambak> {
+class PetakTambak
+    with PencatatRiwayat
+    implements Comparable<PetakTambak>, Beridentitas {
   /// Kode unik petak.
+  @override
   final String id;
 
   /// Komoditas yang dibudidayakan di petak ini.

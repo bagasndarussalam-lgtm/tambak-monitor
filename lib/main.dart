@@ -3,6 +3,7 @@ import 'bacaan.dart';
 import 'jenis_ukur.dart';
 import 'komoditas.dart';
 import 'laporan_tambak.dart';
+import 'pembaca_petak.dart';
 import 'petak_tambak.dart';
 import 'registri.dart';
 import 'sensor_oksigen.dart';
@@ -11,6 +12,7 @@ import 'sensor_suhu.dart';
 import 'tambak_exception.dart';
 
 Future<void> main() async {
+  final pembaca = PembacaPetak(batasWaktu: const Duration(milliseconds: 300));
   final registri = Registri<PetakTambak>();
   final p1 = PetakTambak('P-1', const Komoditas.udang());
   final p2 = PetakTambak('P-2', const Komoditas.bandeng());
@@ -25,9 +27,8 @@ Future<void> main() async {
   for (final petak in [p1, p2, p3]) {
     petak.tambahPeralatan(Aerator('AER-${petak.id}'));
     registri.tambah(petak);
-    for (final alat in petak.alat) {
-      petak.terimaBacaan(await alat.baca());
-    }
+    final hasil = await pembaca.bacaSemua(petak.alat);
+    hasil.berhasil.forEach(petak.terimaBacaan);
   }
   p1.terimaBacaan(Bacaan('OKS-1', JenisUkur.oksigen, 6.5));
 
@@ -52,5 +53,24 @@ Future<void> main() async {
     registri.tambah(p1);
   } on IdGandaException catch (e) {
     print(e);
+  }
+
+  print('--- Pembacaan serentak ---');
+  final sehat = SensorOksigen('OKS-OK');
+  final lambat = SensorSuhu('SUH-LAMBAT', jeda: const Duration(seconds: 1));
+  final rusak = SensorPh('PH-RUSAK')..matikan();
+  final stopwatch = Stopwatch()..start();
+  final hasil = await pembaca.bacaSemua([sehat, lambat, rusak]);
+  stopwatch.stop();
+  print('Berhasil: ${hasil.berhasil.length}, gagal: ${hasil.gagal.length}');
+  hasil.gagal.forEach((id, e) => print('$id -> $e'));
+  print('Selesai di bawah 900 ms? ${stopwatch.elapsedMilliseconds < 900}');
+
+  print('--- Pemantauan berkelanjutan ---');
+  final pemantau = SensorOksigen('OKS-STREAM', nilaiSimulasi: 4.2);
+  var nomor = 0;
+  await for (final bacaan in pembaca.pantau(pemantau, jumlah: 3)) {
+    nomor++;
+    print('Bacaan ke-$nomor: $bacaan');
   }
 }

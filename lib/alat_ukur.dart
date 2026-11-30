@@ -78,4 +78,21 @@ abstract class AlatUkur implements Beridentitas {
     }
     return Bacaan(id, jenis, nilai);
   }
+
+  /// Seperti [baca], tetapi gagal jika tidak selesai dalam [batas].
+  ///
+  /// Melempar [AlatTidakMeresponsException] jika melewati [batas], dan
+  /// kegagalan itu dihitung sebagai kegagalan beruntun.
+  Future<Bacaan> bacaDenganBatas(Duration batas) {
+    return baca().timeout(
+      batas,
+      onTimeout: () {
+        _gagalBeruntun++;
+        throw AlatTidakMeresponsException(
+          id,
+          'Alat $id melewati batas waktu ${batas.inMilliseconds} ms.',
+        );
+      },
+    );
+  }
 }

@@ -4,6 +4,7 @@ import 'jenis_ukur.dart';
 import 'komoditas.dart';
 import 'laporan_tambak.dart';
 import 'pembaca_petak.dart';
+import 'pemberi_peringatan.dart';
 import 'petak_tambak.dart';
 import 'registri.dart';
 import 'sensor_oksigen.dart';
@@ -13,10 +14,11 @@ import 'tambak_exception.dart';
 
 Future<void> main() async {
   final pembaca = PembacaPetak(batasWaktu: const Duration(milliseconds: 300));
+  final pemberi = PeringatanKonsol();
   final registri = Registri<PetakTambak>();
-  final p1 = PetakTambak('P-1', const Komoditas.udang());
-  final p2 = PetakTambak('P-2', const Komoditas.bandeng());
-  final p3 = PetakTambak('P-3', const Komoditas.udang());
+  final p1 = PetakTambak('P-1', const Komoditas.udang(), pemberi: pemberi);
+  final p2 = PetakTambak('P-2', const Komoditas.bandeng(), pemberi: pemberi);
+  final p3 = PetakTambak('P-3', const Komoditas.udang(), pemberi: pemberi);
 
   p1.tambahAlat(SensorSuhu('SUH-1'));
   p1.tambahAlat(SensorPh('PH-1'));
@@ -73,4 +75,8 @@ Future<void> main() async {
     nomor++;
     print('Bacaan ke-$nomor: $bacaan');
   }
+
+  print('--- Kalibrasi ---');
+  final phKalibrasi = SensorPh('PH-KAL')..kalibrasi(7.5);
+  print(await phKalibrasi.baca());
 }

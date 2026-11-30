@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:tambak_monitor/aerator.dart';
 import 'package:tambak_monitor/alat_ukur.dart';
 import 'package:tambak_monitor/bacaan.dart';
+import 'package:tambak_monitor/bisa_dikalibrasi.dart';
 import 'package:tambak_monitor/bisa_otomatis.dart';
 import 'package:tambak_monitor/jenis_ukur.dart';
 import 'package:tambak_monitor/komoditas.dart';
 import 'package:tambak_monitor/kondisi_petak.dart';
 import 'package:tambak_monitor/laporan_tambak.dart';
 import 'package:tambak_monitor/pembaca_petak.dart';
+import 'package:tambak_monitor/pemberi_peringatan.dart';
 import 'package:tambak_monitor/peralatan.dart';
 import 'package:tambak_monitor/petak_tambak.dart';
 import 'package:tambak_monitor/pompa.dart';
@@ -44,8 +46,12 @@ Future<bool> melempar<T extends Object>(Future<void> Function() aksi) async {
   return false;
 }
 
-PetakTambak _petak(String id, {Aerator? aerator}) {
-  final petak = PetakTambak(id, const Komoditas.udang());
+PetakTambak _petak(String id, {Aerator? aerator, PemberiPeringatan? pemberi}) {
+  final petak = PetakTambak(
+    id,
+    const Komoditas.udang(),
+    pemberi: pemberi ?? PeringatanPerekam(),
+  );
   if (aerator != null) {
     petak.tambahPeralatan(aerator);
   }
@@ -162,8 +168,12 @@ Future<void> main() async {
     await melempar<ArgumentError>(() async => pSensor.luasM2 = -5),
     '[gagal] luas negatif memicu ArgumentError (Error, bukan Exception)',
   );
-  final pLuas = PetakTambak('P-L', const Komoditas.udang(), luasM2: 200)
-    ..tebarBenih(5000);
+  final pLuas = PetakTambak(
+    'P-L',
+    const Komoditas.udang(),
+    pemberi: PeringatanPerekam(),
+    luasM2: 200,
+  )..tebarBenih(5000);
   periksa(
     pLuas.jumlahBenih == 5000 && pLuas.kepadatan == 25.0,
     'tebarBenih menambah jumlah benih dan kepadatan terhitung 25.0',
@@ -228,6 +238,48 @@ Future<void> main() async {
   periksa(
     unitAerator.riwayat.length == 2 && unitPompa.riwayat.length == 1,
     'mixin PencatatRiwayat bekerja di Aerator dan Pompa',
+  );
+
+  print('=== Interface kalibrasi dan DIP ===');
+  final AlatUkur alatPh = SensorPh('PH-I');
+  final AlatUkur alatSuhu = SensorSuhu('SUH-I');
+  periksa(
+    alatPh is BisaDikalibrasi && alatSuhu is! BisaDikalibrasi,
+    'interface BisaDikalibrasi hanya diterapkan pada SensorPh',
+  );
+  final phKal = SensorPh('PH-KAL')..kalibrasi(7.5);
+  final bacaanKal = await phKal.baca();
+  periksa(
+    bacaanKal.nilai == 7.5,
+    'kalibrasi menggeser bacaan sensor pH ke nilai acuan',
+  );
+  periksa(
+    await melempar<ArgumentError>(() async => phKal.kalibrasi(20)),
+    '[gagal] kalibrasi dengan acuan di luar rentang pH ditolak',
+  );
+  final perekamBahaya = PeringatanPerekam();
+  final pDip = _petak('P-D', aerator: Aerator('AER-D'), pemberi: perekamBahaya);
+  pDip.terimaBacaan(Bacaan('OKS-D', JenisUkur.oksigen, 3.0));
+  periksa(
+    perekamBahaya.pesanTerkirim.length == 1 &&
+        perekamBahaya.pesanTerkirim.first.contains('P-D'),
+    'DIP: petak mengirim peringatan lewat PeringatanPerekam saat bahaya',
+  );
+  pDip.terimaBacaan(Bacaan('OKS-D', JenisUkur.oksigen, 2.5));
+  periksa(
+    perekamBahaya.pesanTerkirim.length == 1,
+    'DIP: peringatan tidak dikirim berulang saat petak sudah bahaya',
+  );
+  final perekamAman = PeringatanPerekam();
+  final pTenang = _petak(
+    'P-F',
+    aerator: Aerator('AER-F'),
+    pemberi: perekamAman,
+  );
+  pTenang.terimaBacaan(Bacaan('OKS-F', JenisUkur.oksigen, 6.0));
+  periksa(
+    perekamAman.pesanTerkirim.isEmpty,
+    'DIP: tidak ada peringatan saat petak aman',
   );
 
   print('=== Asinkron ===');

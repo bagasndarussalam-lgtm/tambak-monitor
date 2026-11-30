@@ -5,6 +5,7 @@ import 'beridentitas.dart';
 import 'jenis_ukur.dart';
 import 'komoditas.dart';
 import 'kondisi_petak.dart';
+import 'pemberi_peringatan.dart';
 import 'pencatat_riwayat.dart';
 import 'peralatan.dart';
 import 'tambak_exception.dart';
@@ -22,6 +23,7 @@ class PetakTambak
   /// Komoditas yang dibudidayakan di petak ini.
   final Komoditas komoditas;
 
+  final PemberiPeringatan _pemberi;
   final List<AlatUkur> _alat = [];
   final List<Peralatan> _peralatan = [];
   final Map<JenisUkur, Bacaan> _bacaanTerkini = {};
@@ -30,7 +32,15 @@ class PetakTambak
   int _jumlahBenih = 0;
 
   /// Membuat petak dengan [id], [komoditas], dan luas [luasM2] (meter persegi).
-  PetakTambak(this.id, this.komoditas, {double luasM2 = 100}) {
+  ///
+  /// Peringatan kondisi bahaya dikirim lewat [pemberi].
+  PetakTambak(
+    this.id,
+    this.komoditas, {
+    required PemberiPeringatan pemberi,
+    double luasM2 = 100,
+    // ignore: prefer_initializing_formals
+  }) : _pemberi = pemberi {
     this.luasM2 = luasM2;
   }
 
@@ -79,14 +89,19 @@ class PetakTambak
   /// Menambahkan [unit] peralatan ke petak.
   void tambahPeralatan(Peralatan unit) => _peralatan.add(unit);
 
-  /// Menyimpan [bacaan] dan menerapkan aturan aerator.
+  /// Menyimpan [bacaan], mengirim peringatan jika petak baru menjadi bahaya,
+  /// dan menerapkan aturan aerator.
   ///
   /// Jika oksigen di bawah ambang komoditas, semua aerator petak dinyalakan.
   /// Melempar [AturanBisnisException] jika petak tidak punya aerator.
   void terimaBacaan(Bacaan bacaan) {
+    final sebelumnya = kondisi;
     _bacaanTerkini[bacaan.jenis] = bacaan;
     _riwayatBacaan.add(bacaan);
     catat('Bacaan $bacaan');
+    if (sebelumnya != KondisiPetak.bahaya && kondisi == KondisiPetak.bahaya) {
+      _pemberi.kirim('Petak $id masuk kondisi bahaya: $bacaan');
+    }
     if (bacaan.jenis == JenisUkur.oksigen &&
         bacaan.nilai < komoditas.oksigenMin) {
       _pastikanAeratorAktif(bacaan);

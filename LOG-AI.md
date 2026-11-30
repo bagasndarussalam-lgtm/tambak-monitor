@@ -15,6 +15,8 @@
 
 Kolom **Keputusan** diisi salah satu: _Dipakai apa adanya_, _Diubah_, atau _Ditolak_.
 
+| 9 | 30 Nov | Tegas | Claude | Membuat berkas uji | Meminta lanjut ke pengujian | `uji/uji_project.dart` | Dipakai apa adanya | Pengujian memeriksa keadaan objek dan exception yang dilempar, bukan teks di layar, mengikuti pola `periksa()` Modul 11. Setiap aturan bisnis diuji dari sisi gagalnya supaya terbukti benar-benar dijaga. |
+
 ## B. Kejadian Saran AI Keliru atau Kurang Tepat (minimal 2)
 
 ### Kejadian 1
